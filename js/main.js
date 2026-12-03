@@ -80,19 +80,21 @@ function dropRoomQuery() {
   if (q.has('room')) { q.delete('room'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); }   // 새로 고침해도 닫힌 방에 다시 들어가려 하지 않게
 }
 
-// 방 만들기: 지금 고른 상대들을 AI 자리에 앉혀 두고 친구를 기다린다
-async function openRoom() {
+// 방 만들기: 지금 고른 상대들을 AI 자리에 앉혀 두고 친구를 기다린다.
+// claim = { code, peer }: 링크로 들어왔는데 방이 없어 내가 그 방 번호를 쥐었다(방장이 보낸 링크를 자기 폰에서 다시 누른 경우 등)
+async function openRoom(claim = null) {
   const kit = await roomKit();
-  const code = stored(sessionStorage, 'uhd-five-bell.room', () => kit.randomCode());   // 방 만든 사람이 새로 고침해도 보낸 링크가 그대로 통한다
+  if (claim) try { sessionStorage.setItem('uhd-five-bell.room', claim.code); } catch { /* 사생활 모드 */ }
+  const code = claim ? claim.code : stored(sessionStorage, 'uhd-five-bell.room', () => kit.randomCode());   // 방 만든 사람이 새로 고침해도 보낸 링크가 그대로 통한다
   const lobby = { phase: 'lobby', people: [{ id: clientId(), no: state.me }], ais: state.opps.filter(no => no !== state.me).slice(0, kit.MAX - 1), level: state.level };
   net = { host: true, seat: 0, seats: {}, inbox: [], sent: 0, picking: false };
-  net.room = kit.hostRoom({ code, id: clientId(), lobby, onChange: paintRoom, onInput: (id, msg) => net?.inbox.push({ id, msg }), onLeave: left });
+  net.room = kit.hostRoom({ code, id: clientId(), lobby, peer: claim?.peer, onChange: paintRoom, onInput: (id, msg) => net?.inbox.push({ id, msg }), onLeave: left });
   enterRoom();
 }
 async function joinOnline(code) {
   const kit = await roomKit();
   net = { host: false, seat: -1, seats: {}, inbox: [], sent: 0, picking: false };
-  net.room = kit.joinRoom({ code, id: clientId(), no: state.me, onChange: paintRoom, onMessage: guestMessage });
+  net.room = kit.joinRoom({ code, id: clientId(), no: state.me, onChange: paintRoom, onMessage: guestMessage, onClaim: peer => { net = null; openRoom({ code, peer }); } });
   enterRoom();
 }
 function enterRoom() {
@@ -111,6 +113,8 @@ function leaveRoom() {
 function paintRoom() {
   if (!net) return;
   const r = net.room;
+  // 자리를 비운 사이 다른 화면(같은 링크를 연 내 폰 등)이 이 방을 열었다 → 그 방에 들어간다
+  if (net.host && r.state === 'failed' && r.why === 'taken' && mode === 'lobby') { const code = r.code; r.close(); net = null; joinOnline(code); return; }
   if (!net.host && (r.state === 'failed' || r.state === 'closed')) {
     const [title, text] = r.state === 'failed' ? (FAIL[r.why] || FAIL.network) : ['방이 닫혔어요', '방을 만든 친구가 나갔어요.'];
     net.room.close(); net = null; dropRoomQuery();
@@ -120,17 +124,21 @@ function paintRoom() {
   }
   if (mode !== 'lobby' || net.picking) return;
   const L = r.lobby, max = rooms.MAX;
+  const friends = L ? L.people.slice(1) : [], ready = friends.filter(p => p.ready).length, me = L?.people.find(p => p.id === clientId());
   const status = net.host
-    ? r.state === 'failed' ? (FAIL[r.why] || FAIL.network).join('. ') : r.state !== 'open' ? '방을 여는 중…' : L.people.length > 1 ? `친구 ${L.people.length - 1}명이 들어왔어요.` : '친구를 기다리는 중…'
-    : r.state !== 'open' ? '방에 들어가는 중… 방장 폰이 이 게임 화면으로 돌아오면 바로 들어가요.' : '방장이 시작하면 바로 시작돼요.';
+    ? r.state === 'failed' ? (FAIL[r.why] || FAIL.network).join('. ') : r.state !== 'open' ? '방을 여는 중…'
+      : !friends.length ? '친구를 기다리는 중…' : ready < friends.length ? `준비 완료 ${ready}/${friends.length}명. 모두 준비하면 시작할 수 있어요.` : '모두 준비했어요. 게임을 시작하세요!'
+    : r.state !== 'open' ? '방에 들어가는 중… 방장 폰이 이 게임 화면으로 돌아오면 바로 들어가요.'
+      : me?.ready ? '준비 완료! 방장이 시작하면 바로 시작돼요.' : '내 선수를 고르고 준비를 눌러 주세요.';
   const invite = net.host && r.state === 'open' ? location.origin + location.pathname + '?room=' + r.code : '';
   screens.lobby({ host: net.host, me: clientId(), lobby: L, status, invite, max, levels: LEVELS.map(l => l.name),
-    canStart: net.host && r.state === 'open' && L.people.length + L.ais.length >= 2 }, {
+    canStart: net.host && r.state === 'open' && L.people.length + L.ais.length >= 2 && ready === friends.length }, {
     onMine: () => pickFor('mine'),
     onAi: i => pickFor(i),
     onDropAi: i => { L.ais.splice(i, 1); r.setLobby(); },
     onLevel: i => { L.level = i; r.setLobby(); },
     onStart: hostStart,
+    onReady: () => { sound.play('tap'); r.send({ t: 'ready', on: !me?.ready }); },
     onShare: () => navigator.share?.({ title: 'UHDFC FIVE BELL', text: '울산 HD 선수들과 종 치기 한 판 하자!', url: invite }).catch(() => {}),
     onLeave: leaveRoom,
   });
@@ -156,7 +164,7 @@ function pickFor(slot) {
 async function hostStart() {
   const r = net.room, L = r.lobby;
   L.people = L.people.filter((p, i) => i === 0 || r.guests.has(p.id));   // 지난 판에 나간 친구는 뺀다
-  if (L.people.length + L.ais.length < 2) return;
+  if (L.people.length + L.ais.length < 2 || L.people.some((p, i) => i && !p.ready)) return;
   sound.unlock(); sound.play('tap');
   const people = [...L.people.map(p => ({ human: true, no: p.no })), ...L.ais.map(no => ({ human: false, no }))];
   await loadHeads(people.map(p => p.no));
@@ -190,7 +198,7 @@ function playOnline() {
   net.picking = false;
   view.setup(m);
   screens.clear();
-  hud.build(m.seats.map((s, i) => ({ name: nameOf(i), no: s.no, friend: i > 0 && s.kind === 'human' })), state.sound);
+  hud.build(m.seats.map((s, i) => ({ name: nameOf(i), no: s.no, ai: s.kind === 'ai' })), state.sound);
   input = {}; guide = false;
   mode = 'play';
 }
@@ -326,6 +334,7 @@ function backToRoom() {
   const r = net.room, L = r.lobby;
   r.playing = false; L.phase = 'lobby';
   L.people = L.people.filter((p, i) => i === 0 || r.guests.has(p.id));
+  L.people.forEach(p => { p.ready = false; });   // 판마다 다시 준비한다
   r.setLobby();
   enterRoom();
 }

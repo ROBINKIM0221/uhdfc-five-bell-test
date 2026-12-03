@@ -158,9 +158,13 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .seats.four .seat img, .seats.four .seat.empty i { width: 52px; height: 52px; }
 .seat:disabled { opacity: 1; }
 .seat .who { font-size: 11px; font-weight: 800; padding: 1px 8px; border-radius: 999px; background: var(--mist); color: var(--soft); }
-.seat .who.mine { background: var(--gold); color: var(--ink); }
 .invite { margin: 0 0 14px; }
 .invite .row { margin-top: 0; }
 .invite-link { width: 100%; margin-top: 8px; padding: 10px; border: 1px solid var(--mist); border-radius: 10px; font-size: 13px; }
-.tag .friend, .ranks li .friend { font-style: normal; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: #E6F0FF; color: var(--bright); }
-.ranks li .friend { margin-left: 2px; }
+.tag .ai, .ranks li .ai { font-style: normal; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: #E6F0FF; color: var(--bright); }
+.ranks li .ai { margin-left: 2px; }
+.seat.mine { box-shadow: inset 0 0 0 2px var(--gold); }
+.seat.ready .who { background: #DDF5E5; color: #137A3A; }
+.seat.mine.ready .who { background: var(--gold); color: var(--ink); }
+.seat.ai .who { background: #E6F0FF; color: var(--bright); }
+.seats.four .seat .who { white-space: nowrap; font-size: 10.5px; padding: 1px 6px; letter-spacing: -0.02em; }

@@ -95,7 +95,7 @@ export function createScreens(overlay) {
     const rows = m.ranks.map((seat, i) => {
       const s = m.seats[seat], p = playerOf(s.no);
       const face = seat === 0 ? '<i>나</i>' : `<img src="${photo(p.no)}" alt="">`;
-      const who = seat && s.kind === 'human' ? '<small class="friend">친구</small>' : '';
+      const who = online && seat && s.kind === 'ai' ? '<small class="ai">AI</small>' : '';
       return `<li class="${seat === 0 ? 'me' : ''}"><em>${i + 1}</em>${face}${seat === 0 ? '나' : p.name}${who}<span>${s.out ? '탈락' : s.deck.length + '장'}</span></li>`;
     }).join('');
     const buttons = online === 'guest'
@@ -124,28 +124,33 @@ export function createScreens(overlay) {
   }
 
   // 온라인 방. v = { host, me, lobby, status, invite, canStart, max, levels } 와 손길(on*)
-  function lobby(v, { onMine, onAi, onDropAi, onLevel, onStart, onCopy, onShare, onLeave }) {
+  function lobby(v, { onMine, onAi, onDropAi, onLevel, onStart, onReady, onCopy, onShare, onLeave }) {
     const L = v.lobby;
-    const card = (no, label, attrs, drop = '') => {
+    const card = (no, label, attrs, cls = '', drop = '') => {
       const p = playerOf(no);
-      return `<button class="seat" ${attrs}><img src="${photo(no)}" alt="">${drop}<span><small>${no}</small>${p.name}</span><b class="who ${label === '나' ? 'mine' : ''}">${label}</b></button>`;
+      return `<button class="seat ${cls}" ${attrs}><img src="${photo(no)}" alt="">${drop}<span><small>${no}</small>${p.name}</span><b class="who">${label}</b></button>`;
     };
-    const slots = [];
+    const slots = [], me = L?.people.find(p => p.id === v.me);
     if (L) {
-      L.people.forEach(p => slots.push(p.id === v.me ? card(p.no, '나', 'data-mine') : card(p.no, '친구', 'disabled')));
-      L.ais.forEach((no, i) => slots.push(card(no, 'AI', v.host ? `data-ai="${i}"` : 'disabled', v.host && L.people.length + L.ais.length > 2 ? `<span class="drop" role="button" aria-label="AI 빼기" data-drop="${i}">×</span>` : '')));
+      // 사람은 고른 선수 이름과 준비 상태만. 방장은 시작 버튼이 준비 대신이다
+      L.people.forEach((p, i) => {
+        const state = i === 0 ? '방장' : p.ready ? '준비 완료' : '준비 중', mine = p.id === v.me;
+        slots.push(card(p.no, mine ? `나 · ${state}` : state, mine ? 'data-mine' : 'disabled', `${mine ? 'mine' : ''} ${i === 0 || p.ready ? 'ready' : ''}`));
+      });
+      L.ais.forEach((no, i) => slots.push(card(no, 'AI', v.host ? `data-ai="${i}"` : 'disabled', 'ai', v.host && L.people.length + L.ais.length > 2 ? `<span class="drop" role="button" aria-label="AI 빼기" data-drop="${i}">×</span>` : '')));
       while (slots.length < v.max) slots.push(v.host ? '<button class="seat empty" data-add><i>+</i>AI 추가</button>' : '<div class="seat empty"><i>·</i>빈자리</div>');
     }
     const level = L ? (v.host ? `<div class="levels">${v.levels.map((name, i) => `<button data-level="${i}" aria-pressed="${i === L.level}">${name}</button>`).join('')}</div>` : `<p class="msg">AI 난이도: ${v.levels[L.level]}</p>`) : '';
-    const invite = v.invite ? `<div class="invite"><p class="msg">링크를 보낸 뒤 이 화면으로 돌아와 있어야 친구가 들어와요. 최대 ${v.max}명, 빈자리는 AI가 채워요.</p>
+    const invite = v.invite ? `<div class="invite"><p class="msg">보낸 링크를 이 폰에서 다시 눌러도 이 방으로 돌아와요. 최대 ${v.max}명, 빈자리는 AI가 채워요.</p>
       <div class="row"><button class="plain" data-act="copy">초대 링크 복사</button>${navigator.share ? '<button class="plain" data-act="share">공유하기</button>' : ''}</div>
       <input class="invite-link" readonly hidden value="${v.invite}" aria-label="초대 링크"></div>` : '';
-    const action = v.host ? `<button class="go" ${v.canStart ? '' : 'disabled'}>게임 시작</button>` : '';
+    const action = !L ? '' : v.host ? `<button class="go" data-act="start" ${v.canStart ? '' : 'disabled'}>게임 시작</button>`
+      : `<button class="${me?.ready ? 'plain' : 'go'}" data-act="ready">${me?.ready ? '준비 취소' : '준비'}</button>`;
     const root = show(`<div class="dim"><div class="sheet lobby">
       <header><h1>${v.host ? '온라인 방' : '친구의 방'}</h1><button class="close" aria-label="방에서 나가기">×</button></header>
       <div class="body">
         <p class="status" aria-live="polite">${v.status}</p>
-        ${L ? `<h2>자리 <small>${L.people.length + L.ais.length}/${v.max}</small></h2><div class="seats four">${slots.join('')}</div>` : ''}
+        ${L ? `<h2>참가 <small>${L.people.length}/${L.people.length + L.ais.length}명</small></h2><div class="seats four">${slots.join('')}</div>` : ''}
         ${level}${invite}${action}
         ${L ? '<p class="keys">내 선수를 눌러 바꿀 수 있어요.</p>' : ''}
       </div></div></div>`);
@@ -154,7 +159,8 @@ export function createScreens(overlay) {
     on(root, '[data-ai]', el => onAi(Number(el.dataset.ai)));
     on(root, '[data-add]', () => onAi(-1));
     on(root, '[data-level]', el => onLevel(Number(el.dataset.level)));
-    on(root, '.go', onStart);
+    on(root, '[data-act="start"]', onStart);
+    on(root, '[data-act="ready"]', onReady);
     on(root, '.close', onLeave);
     on(root, '[data-act="copy"]', async el => {
       const field = root.querySelector('.invite-link');

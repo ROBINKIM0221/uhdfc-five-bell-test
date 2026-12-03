@@ -6,7 +6,7 @@ const EDGE = 6;   // 이름표가 화면 가장자리에서 떨어지는 최소 
 export function createHud(root, { onPause, onSound }) {
   let tags = [], hintEl = null, soundBtn = null, banners = null;
 
-  // people[자리] = { name, no, friend } 로 이름표를 새로 만든다. 0번은 나, friend 는 온라인으로 들어온 사람
+  // people[자리] = { name, no, ai } 로 이름표를 새로 만든다. 0번은 나, ai 는 온라인 판에서 AI 가 앉은 자리
   function build(people, soundOn) {
     root.innerHTML = `<div class="top"><button class="round" aria-label="일시정지">Ⅱ</button><button class="round sound" aria-label="소리">♪</button></div><div class="banners"></div>`;
     root.querySelector('.round').addEventListener('click', onPause);
@@ -14,13 +14,13 @@ export function createHud(root, { onPause, onSound }) {
     soundBtn.addEventListener('click', onSound);
     banners = root.querySelector('.banners');
     setSound(soundOn);
-    tags = people.map(({ name, no, friend }, i) => {
+    tags = people.map(({ name, no, ai }, i) => {
       const el = document.createElement('div');
       el.className = i ? 'tag' : 'tag me';
       el.innerHTML = `<i class="badge"></i><span class="name"></span><span class="count"><i class="pack"></i><b></b></span>${i ? '' : '<div class="timer" hidden><i></i></div>'}`;
       el.querySelector('.badge').textContent = i ? no : '나';
       el.querySelector('.name').textContent = i ? name : '내 카드';
-      if (friend) el.querySelector('.name').insertAdjacentHTML('afterend', '<em class="friend">친구</em>');
+      if (ai) el.querySelector('.name').insertAdjacentHTML('afterend', '<em class="ai">AI</em>');
       root.append(el);
       return { el, count: el.querySelector('b'), timer: el.querySelector('.timer'), shown: -1, state: '', w: 0, h: 0 };
     });
