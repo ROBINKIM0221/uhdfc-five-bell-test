@@ -137,7 +137,7 @@ export function createScreens(overlay) {
       while (slots.length < v.max) slots.push(v.host ? '<button class="seat empty" data-add><i>+</i>AI 추가</button>' : '<div class="seat empty"><i>·</i>빈자리</div>');
     }
     const level = L ? (v.host ? `<div class="levels">${v.levels.map((name, i) => `<button data-level="${i}" aria-pressed="${i === L.level}">${name}</button>`).join('')}</div>` : `<p class="msg">AI 난이도: ${v.levels[L.level]}</p>`) : '';
-    const invite = v.invite ? `<div class="invite"><p class="msg">링크를 보내면 친구가 바로 들어와요. 최대 ${v.max}명, 빈자리는 AI가 채워요.</p>
+    const invite = v.invite ? `<div class="invite"><p class="msg">링크를 보낸 뒤 이 화면으로 돌아와 있어야 친구가 들어와요. 최대 ${v.max}명, 빈자리는 AI가 채워요.</p>
       <div class="row"><button class="plain" data-act="copy">초대 링크 복사</button>${navigator.share ? '<button class="plain" data-act="share">공유하기</button>' : ''}</div>
       <input class="invite-link" readonly hidden value="${v.invite}" aria-label="초대 링크"></div>` : '';
     const action = v.host ? `<button class="go" ${v.canStart ? '' : 'disabled'}>게임 시작</button>` : '';

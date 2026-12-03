@@ -122,7 +122,7 @@ function paintRoom() {
   const L = r.lobby, max = rooms.MAX;
   const status = net.host
     ? r.state === 'failed' ? (FAIL[r.why] || FAIL.network).join('. ') : r.state !== 'open' ? '방을 여는 중…' : L.people.length > 1 ? `친구 ${L.people.length - 1}명이 들어왔어요.` : '친구를 기다리는 중…'
-    : r.state !== 'open' ? (r.why === 'no-room' ? '친구가 게임 화면을 켜 두어야 들어갈 수 있어요. 기다리는 중…' : '방에 들어가는 중…') : '방장이 시작하면 바로 시작돼요.';
+    : r.state !== 'open' ? '방에 들어가는 중… 방장 폰이 이 게임 화면으로 돌아오면 바로 들어가요.' : '방장이 시작하면 바로 시작돼요.';
   const invite = net.host && r.state === 'open' ? location.origin + location.pathname + '?room=' + r.code : '';
   screens.lobby({ host: net.host, me: clientId(), lobby: L, status, invite, max, levels: LEVELS.map(l => l.name),
     canStart: net.host && r.state === 'open' && L.people.length + L.ais.length >= 2 }, {

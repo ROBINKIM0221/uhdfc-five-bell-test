@@ -10,7 +10,8 @@ export const VERSION = 1;          // 주고받는 말이 바뀌면 올린다. �
 export const MAX = 4;              // 한 탁자에 앉는 수
 const PREFIX = 'uhdfc-fb1-';
 const QUIET_MS = 10000;            // 이만큼 말이 없으면 나간 것으로 본다
-const KNOCK_MS = 3000, JOIN_LIMIT_MS = 30000, OPEN_LIMIT_MS = 20000;
+// 방장이 링크를 보내러 카톡에 가 있는 동안 방장 폰의 게임은 멈춰 있다: 돌아올 때까지 넉넉히 기다린다
+const KNOCK_MS = 3000, JOIN_LIMIT_MS = 180000, OPEN_LIMIT_MS = 20000;
 const WHY = { 'unavailable-id': 'taken', 'browser-incompatible': 'unsupported' };
 const whyOf = type => WHY[type] || (navigator.onLine === false ? 'network' : 'server');
 
