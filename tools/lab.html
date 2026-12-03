@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>확인용 장면</title>
+<link rel="icon" href="../img/favicon-32.png">
+<style>
+  @font-face { font-family: 'Barlow Condensed'; src: url('../fonts/barlow-condensed-700-latin.woff2') format('woff2'); font-weight: 700; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: #0A2F6E; }
+  canvas { width: 100vw; height: 100vh; display: block; }
+  #sheet { display: grid; grid-template-columns: repeat(6, auto); gap: 10px; padding: 16px; background: #124FAE; width: max-content; }
+  #sheet canvas { width: 96px; height: auto; }
+</style>
+<canvas id="c"></canvas>
+<div id="sheet" hidden></div>
+<script type="module">
+// 확인용: ?n=사람 수 로 탁자를 세워 보거나, ?sheet=1 로 카드 25종을 폰에서 보이는 크기로 늘어놓는다
+import { createScene } from '../js/render/scene.js';
+import { createView } from '../js/render/view.js';
+import { createMatch } from '../js/sim/match.js';
+import { drawFace, drawBack, FACE_W, FACE_H } from '../js/render/card-art.js';
+
+const q = new URLSearchParams(location.search);
+const image = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+await document.fonts.load('700 38px "Barlow Condensed"');
+const emblem = await image('../img/emblem.png');
+
+if (q.get('sheet')) {
+  document.getElementById('c').hidden = true;
+  const sheet = document.getElementById('sheet'); sheet.hidden = false;
+  const add = draw => { const c = document.createElement('canvas'); c.width = FACE_W; c.height = FACE_H; draw(c.getContext('2d')); sheet.append(c); };
+  for (let k = 0; k < 5; k++) { for (let n = 1; n <= 5; n++) add(ctx => drawFace(ctx, k, n)); add(ctx => drawBack(ctx, emblem)); }
+} else {
+  // 게임과 같은 장면 코드로 탁자를 세우고, 사람마다 카드 한 장씩 펼쳐 둔다
+  const count = Number(q.get('n')) || 4, picks = [10, 21, 14].slice(0, count - 1);
+  const heads = new Map(await Promise.all(picks.map(async no => [no, await image(`../img/head/${no}.png`)])));
+  const stage = createScene(document.getElementById('c'));
+  const view = createView(stage, { emblem, heads, still: true });
+  const tops = [{ k: 0, n: 3 }, { k: 1, n: 2 }, { k: 4, n: 5 }, { k: 3, n: 4 }];
+  const m = createMatch({ opponents: picks, seed: 1, hands: tops.slice(0, count).map(c => [c, ...Array(16).fill(c)]) });
+  m.phase = 'over';
+  view.setup(m);
+  view.apply(tops.slice(0, count).map((card, seat) => ({ type: 'flip', seat, card })), m);
+  addEventListener('resize', () => stage.fit());
+  const frame = () => { view.update(1 / 60, m); stage.render(); requestAnimationFrame(frame); };
+  frame();
+}
+window.__ready = true;
+</script>

@@ -1,0 +1,40 @@
+// 울산 HD FC 선수단. 사진은 img/head/<등번호>.png (탁자에 앉는 머리)와 img/card/<등번호>.jpg (고르는 화면).
+// skin 은 사진에서 뽑은 피부색으로, 블록 몸의 손과 목에 쓴다.
+export const PLAYERS = [
+  { no: 9, name: '말컹', pos: 'FW', skin: '#79605c' },
+  { no: 11, name: '에릭', pos: 'FW', skin: '#b17c65' },
+  { no: 20, name: '정재상', pos: 'FW', skin: '#d8b6a5' },
+  { no: 91, name: '벤지', pos: 'FW', skin: '#4b3735' },
+  { no: 99, name: '야고', pos: 'FW', skin: '#ab8b83' },
+  { no: 6, name: '보야니치', pos: 'MF', skin: '#c5a295' },
+  { no: 8, name: '이희균', pos: 'MF', skin: '#cba395' },
+  { no: 10, name: '이동경', pos: 'MF', skin: '#cfb2a6' },
+  { no: 14, name: '이진현', pos: 'MF', skin: '#cea88c' },
+  { no: 16, name: '박우진', pos: 'MF', skin: '#ceaa94' },
+  { no: 24, name: '이규성', pos: 'MF', skin: '#ceae9e' },
+  { no: 27, name: '페드링요', pos: 'MF', skin: '#a17560' },
+  { no: 33, name: '장시영', pos: 'MF', skin: '#cfab9a' },
+  { no: 38, name: '박용우', pos: 'MF', skin: '#d8b8a3' },
+  { no: 43, name: '조민서', pos: 'MF', skin: '#cea991' },
+  { no: 72, name: '백인우', pos: 'MF', skin: '#d7b8a4' },
+  { no: 2, name: '윤종규', pos: 'DF', skin: '#d5b5a4' },
+  { no: 3, name: '정성빈', pos: 'DF', skin: '#cba392' },
+  { no: 15, name: '정승현', pos: 'DF', skin: '#d2a890' },
+  { no: 17, name: '강상우', pos: 'DF', skin: '#d5b4a4' },
+  { no: 19, name: '김영권', pos: 'DF', skin: '#d4ac97' },
+  { no: 26, name: '조현택', pos: 'DF', skin: '#caa799' },
+  { no: 28, name: '이재익', pos: 'DF', skin: '#c9a491' },
+  { no: 55, name: '토마스', pos: 'DF', skin: '#b69389' },
+  { no: 66, name: '트로야크', pos: 'DF', skin: '#b58a75' },
+  { no: 77, name: '심상민', pos: 'DF', skin: '#d1a791' },
+  { no: 96, name: '최석현', pos: 'DF', skin: '#cdad9d' },
+  { no: 1, name: '최주호', pos: 'GK', skin: '#d4ae9e' },
+  { no: 13, name: '류성민', pos: 'GK', skin: '#c3947a' },
+  { no: 21, name: '조현우', pos: 'GK', skin: '#cea996' },
+  { no: 23, name: '문정인', pos: 'GK', skin: '#d3a793' },
+  { no: 31, name: '황병근', pos: 'GK', skin: '#c9a08e' },
+  { no: 37, name: '문현호', pos: 'GK', skin: '#d0b19d' },
+];
+
+export const DEFAULT_OPPONENT = 10;
+export const playerOf = no => PLAYERS.find(p => p.no === no);
