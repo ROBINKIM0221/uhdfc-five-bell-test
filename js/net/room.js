@@ -6,6 +6,7 @@
 // host → 친구: welcome · no { why } · lobby { lobby } · start { seat, st } · s { st, ev } · ping { ts } · bye
 import '../vendor/peerjs.min.js';   // window.Peer
 import { PLAYERS } from '../data/players.js';
+import { ICE } from './ice.js';
 
 export const VERSION = 1;          // 주고받는 말이 바뀌면 올린다. 다르면 새로 고침을 안내한다
 export const MAX = 4;              // 한 탁자에 앉는 수
@@ -107,7 +108,7 @@ export function hostRoom({ code, id, lobby, peer: given = null, onChange, onInpu
   }, 1000);
 
   function start() {
-    const reuse = given && !peer, p = peer = reuse ? given : new window.Peer(PREFIX + code);
+    const reuse = given && !peer, p = peer = reuse ? given : new window.Peer(PREFIX + code, { config: ICE });
     p.on('open', () => { clearTimeout(openT); tries = 0; set('open'); });
     if (reuse && p.open) queueMicrotask(() => { clearTimeout(openT); set('open'); });
     p.on('connection', wire);
@@ -169,7 +170,7 @@ export function joinRoom({ code, id, no, onChange, onMessage, onClaim }) {
   function claim() {
     if (claiming || closed) return;
     claiming = true; lastClaim = performance.now();
-    const c = new window.Peer(PREFIX + code);
+    const c = new window.Peer(PREFIX + code, { config: ICE });
     c.on('open', () => {
       claiming = false;
       if (closed || room.state === 'open') return c.destroy();
@@ -185,7 +186,7 @@ export function joinRoom({ code, id, no, onChange, onMessage, onClaim }) {
   function shut() { closed = true; clearTimeout(knockT); clearTimeout(openT); clearInterval(watch); removeEventListener('pagehide', close); const p = peer; setTimeout(() => p && !p.destroyed && p.destroy(), 300); }
   function close() { if (closed) return; if (conn && conn.open) conn.send(pack({ t: 'bye' })); room.state = 'closed'; shut(); }
 
-  const p = peer = new window.Peer();
+  const p = peer = new window.Peer({ config: ICE });
   p.on('open', () => { clearTimeout(openT); if (!joinStart) { joinStart = performance.now(); set('joining'); knock(); } });
   p.on('disconnected', () => setTimeout(() => { if (p === peer && !closed && !p.destroyed && p.disconnected) p.reconnect(); }, 800));
   p.on('error', e => {
