@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache"><title>카톡 확인</title>
+<style>body{font:15px/1.5 sans-serif;padding:16px;background:#0b2a6b;color:#fff}button{display:block;width:100%;margin:10px 0;padding:14px;border:0;border-radius:12px;font:700 16px sans-serif;background:#ffc72c;color:#0b2a6b}#log{background:#fff;color:#000;padding:8px;border-radius:8px;white-space:pre-wrap;word-break:break-all;font-size:13px}</style></head>
+<body>
+<h3>카톡 확인 페이지 v1</h3>
+<div id="log"></div>
+<button onclick="go('a')">1. 브라우저로 열기 (openExternal)</button>
+<button onclick="go('b')">2. 크롬으로 열기 (intent)</button>
+<button onclick="go('c')">3. 크롬으로 열기 (googlechrome)</button>
+<script>
+var t0 = Date.now(), log = document.getElementById('log');
+function say(s) { log.textContent += ((Date.now() - t0) / 1000).toFixed(1) + 's ' + s + '\n'; }
+say('UA: ' + navigator.userAgent);
+say('카톡 안: ' + /KAKAOTALK/i.test(navigator.userAgent) + ' / 안드로이드: ' + /Android/i.test(navigator.userAgent));
+document.addEventListener('visibilitychange', function () { say('화면 ' + (document.hidden ? '가려짐' : '다시 보임')); });
+addEventListener('load', function () { say('load 끝'); });
+var target = 'https://robinkim0221.github.io/uhdfc-five-bell-test/kakao-test.html?from=' + Date.now();
+function go(k) {
+  say('누름 ' + k);
+  location.href = k === 'a' ? 'kakaotalk://web/openExternal?url=' + encodeURIComponent(target)
+    : k === 'b' ? 'intent://' + target.replace(/^https:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end'
+    : 'googlechrome://navigate?url=' + encodeURIComponent(target);
+}
+</script>
+</body></html>
