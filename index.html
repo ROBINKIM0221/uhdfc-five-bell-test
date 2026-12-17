@@ -23,35 +23,6 @@
     <div class="bar"><i></i></div>
   </div>
 </div>
-<script>
-// 카톡 안 브라우저로 초대 링크(?room=)를 열면 폰 브라우저로 넘기는 단추를 먼저 띄운다: 카톡 안 브라우저는 저장 공간이 따로라 방장이 자기 링크를 눌러도 자기 방인 줄 모른다.
-// 카톡은 누르는 손길이 있어야 넘겨 준다(저절로 넘기면 아무 일 없이 창만 잠깐 흐려진다). 넘어가 이 창이 가려지면 true: 이 창은 방에 들어가지 않는다. "여기서 그냥 들어가기"는 false
-window.__toBrowser = new Promise(function (done) {
-  if (!/KAKAOTALK/i.test(navigator.userAgent) || !/[?&]room=/.test(location.search)) return done(false);
-  var url = location.href, android = /Android/i.test(navigator.userAgent), box = null, tried = false;
-  document.addEventListener('visibilitychange', function () { if (document.hidden && tried) { if (box) box.remove(); done(true); } });
-  var open = function (how) {
-    tried = true;
-    location.href = how === 'chrome' ? 'intent://' + url.replace(/^https?:\/\//, '') + '#Intent;scheme=https;package=com.android.chrome;end'
-      : 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url);
-  };
-  var ask = function () {
-    var b = 'display:block;width:260px;margin:0 auto 10px;padding:14px;border-radius:999px;font:700 16px/1.2 sans-serif;';
-    box = document.createElement('div');
-    box.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;justify-content:center;padding:24px;background:#0b2a6b;color:#fff;font:600 16px/1.6 sans-serif;text-align:center';
-    box.innerHTML = '<p style="margin:0 0 20px">카톡 안에서는 방이 잘 이어지지 않아요.<br>브라우저에서 열어 주세요.</p>'
-      + (android ? '<button data-how="chrome" style="' + b + 'border:0;background:#ffc72c;color:#0b2a6b">크롬으로 열기</button>' : '')
-      + '<button data-how="external" style="' + b + 'border:0;background:' + (android ? '#fff' : '#ffc72c') + ';color:#0b2a6b">' + (android ? '다른 브라우저로 열기' : '사파리로 열기') + '</button>'
-      + '<button data-how="here" style="' + b + 'border:2px solid rgba(255,255,255,.5);background:none;color:#fff">여기서 그냥 들어가기</button>';
-    box.addEventListener('click', function (e) {
-      var how = e.target.getAttribute && e.target.getAttribute('data-how');
-      if (how === 'here') { box.remove(); done(false); } else if (how) open(how);
-    });
-    document.body.appendChild(box);
-  };
-  if (document.body) ask(); else addEventListener('DOMContentLoaded', ask);
-});
-</script>
 <script type="module" src="js/main.js"></script>
 <script>
   // 12초가 지나도 준비가 안 되면(연결이 끊겼거나 파일을 못 받으면) 다시 불러올 수 있게 한다

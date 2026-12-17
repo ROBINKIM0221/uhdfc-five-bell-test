@@ -405,8 +405,8 @@ canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 canvas.addEventListener('webglcontextrestored', () => location.reload());
 
 // 초대 링크(?room=방 번호)로 왔으면 바로 그 방으로 들어간다
-// 카톡 안 브라우저에서 폰 브라우저로 넘어갔으면 이 창은 방에 들어가지 않는다(index.html). 내가 연 방의 링크면 친구로 들어가지 않고 방을 이어받는다
-const invited = (await window.__toBrowser) ? (dropRoomQuery(), null) : query.get('room');
+// 내가 연 방의 링크면 친구로 들어가지 않고 방을 이어받는다
+const invited = query.get('room');
 if (invited && /^[a-z0-9]{4,12}$/.test(invited)) {
   await deal(1, innerWidth < innerHeight ? 0.09 : 0);
   if (hostMark().code === invited) { await roomKit(); await openRoom({ code: invited }, true); } else await joinOnline(invited);
