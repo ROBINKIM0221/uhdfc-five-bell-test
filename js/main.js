@@ -75,6 +75,18 @@ const stored = (store, key, make) => { try { let v = store.getItem(key); if (!v)
 let rooms = null;   // net/room.js: PeerJS(87KB)는 온라인을 열 때만 받는다
 async function roomKit() { return (rooms ??= await import('./net/room.js')); }
 const clientId = () => stored(localStorage, 'uhd-five-bell.cid', () => rooms.randomCode(10));   // 이 브라우저의 표: 새로 고침해도 같은 사람으로 알아본다
+// 이 브라우저에서 지금 방을 연 창 { code, tab }: 방장이 보낸 링크를 자기 폰에서 다시 누르면 새 창이 방을 이어받는다
+const HOST = 'uhd-five-bell.host', TAB = Math.random().toString(36).slice(2);
+const hostMark = () => { try { return JSON.parse(localStorage.getItem(HOST)) || {}; } catch { return {}; } };
+const channel = 'BroadcastChannel' in window ? new BroadcastChannel('uhd-five-bell-room') : null;   // 같은 브라우저의 다른 창에 "이 방은 내가 이어받았다"를 알린다
+if (channel) channel.onmessage = e => { if (net?.host && e.data?.take === net.room.code) handover(); };
+function handover() {
+  net.room.close(); net = null;
+  try { sessionStorage.removeItem('uhd-five-bell.room'); } catch { /* 사생활 모드 */ }
+  dropRoomQuery();
+  mode = 'notice'; hud.hide();
+  screens.notice('다른 창에서 이 방을 열었어요', '방은 새로 열린 창에서 이어져요. 이 창은 닫아도 돼요.', () => menu());
+}
 function dropRoomQuery() {
   const q = new URLSearchParams(location.search);
   if (q.has('room')) { q.delete('room'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); }   // 새로 고침해도 닫힌 방에 다시 들어가려 하지 않게
@@ -82,13 +94,16 @@ function dropRoomQuery() {
 
 // 방 만들기: 지금 고른 상대들을 AI 자리에 앉혀 두고 친구를 기다린다.
 // claim = { code, peer }: 링크로 들어왔는데 방이 없어 내가 그 방 번호를 쥐었다(방장이 보낸 링크를 자기 폰에서 다시 누른 경우 등)
-async function openRoom(claim = null) {
+// takeover: 이 브라우저의 다른 창이 쥐고 있는 방 번호를 넘겨받는다
+async function openRoom(claim = null, takeover = false) {
   const kit = await roomKit();
   if (claim) try { sessionStorage.setItem('uhd-five-bell.room', claim.code); } catch { /* 사생활 모드 */ }
   const code = claim ? claim.code : stored(sessionStorage, 'uhd-five-bell.room', () => kit.randomCode());   // 방 만든 사람이 새로 고침해도 보낸 링크가 그대로 통한다
+  try { localStorage.setItem(HOST, JSON.stringify({ code, tab: TAB })); } catch { /* 사생활 모드 */ }
+  channel?.postMessage({ take: code });
   const lobby = { phase: 'lobby', people: [{ id: clientId(), no: state.me }], ais: state.opps.filter(no => no !== state.me).slice(0, kit.MAX - 1), level: state.level };
   net = { host: true, seat: 0, seats: {}, inbox: [], sent: 0, picking: false };
-  net.room = kit.hostRoom({ code, id: clientId(), lobby, peer: claim?.peer, onChange: paintRoom, onInput: (id, msg) => net?.inbox.push({ id, msg }), onLeave: left });
+  net.room = kit.hostRoom({ code, id: clientId(), lobby, peer: claim?.peer, patient: takeover, onChange: paintRoom, onInput: (id, msg) => net?.inbox.push({ id, msg }), onLeave: left });
   enterRoom();
 }
 async function joinOnline(code) {
@@ -104,6 +119,7 @@ function enterRoom() {
 }
 function leaveRoom() {
   if (!net) return;
+  if (net.host && hostMark().tab === TAB) { try { localStorage.removeItem(HOST); } catch { /* 사생활 모드 */ } }
   net.room.close(); net = null;
   try { sessionStorage.removeItem('uhd-five-bell.room'); } catch { /* 사생활 모드 */ }
   dropRoomQuery();
@@ -114,6 +130,7 @@ function paintRoom() {
   if (!net) return;
   const r = net.room;
   // 자리를 비운 사이 다른 화면(같은 링크를 연 내 폰 등)이 이 방을 열었다 → 그 방에 들어간다
+  if (net.host && r.state === 'failed' && r.why === 'taken' && hostMark().code === r.code && hostMark().tab !== TAB) return handover();   // 멈춰 있던 사이 이 브라우저의 다른 창이 이어받았다
   if (net.host && r.state === 'failed' && r.why === 'taken' && mode === 'lobby') { const code = r.code; r.close(); net = null; joinOnline(code); return; }
   if (!net.host && (r.state === 'failed' || r.state === 'closed')) {
     const [title, text] = r.state === 'failed' ? (FAIL[r.why] || FAIL.network) : ['방이 닫혔어요', '방을 만든 친구가 나갔어요.'];
@@ -139,7 +156,7 @@ function paintRoom() {
     onLevel: i => { L.level = i; r.setLobby(); },
     onStart: hostStart,
     onReady: () => { sound.play('tap'); r.send({ t: 'ready', on: !me?.ready }); },
-    onShare: () => navigator.share?.({ title: 'UHDFC FIVE BELL', text: '울산 HD 선수들과 종 치기 한 판 하자!', url: invite }).catch(() => {}),
+    onShare: () => navigator.share?.({ title: 'UHDFC FIVE BELL', text: '울산 HD FC 선수들과 할리갈리 같이해요!', url: invite }).catch(() => {}),
     onLeave: leaveRoom,
   });
 }
@@ -388,8 +405,12 @@ canvas.addEventListener('webglcontextlost', e => e.preventDefault());
 canvas.addEventListener('webglcontextrestored', () => location.reload());
 
 // 초대 링크(?room=방 번호)로 왔으면 바로 그 방으로 들어간다
-const invited = query.get('room');
-if (invited && /^[a-z0-9]{4,12}$/.test(invited)) { await deal(1, innerWidth < innerHeight ? 0.09 : 0); await joinOnline(invited); }
+// 카톡 안 브라우저에서 폰 브라우저로 넘어갔으면 이 창은 방에 들어가지 않는다(index.html). 내가 연 방의 링크면 친구로 들어가지 않고 방을 이어받는다
+const invited = (await window.__toBrowser) ? (dropRoomQuery(), null) : query.get('room');
+if (invited && /^[a-z0-9]{4,12}$/.test(invited)) {
+  await deal(1, innerWidth < innerHeight ? 0.09 : 0);
+  if (hostMark().code === invited) { await roomKit(); await openRoom({ code: invited }, true); } else await joinOnline(invited);
+}
 else await menu();
 loop.start();
 if (DEBUG) window.__game = { get m() { return m; }, get mode() { return mode; }, get net() { return net; }, begin, view, stage };

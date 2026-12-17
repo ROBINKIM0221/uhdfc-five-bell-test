@@ -23,6 +23,20 @@
     <div class="bar"><i></i></div>
   </div>
 </div>
+<script>
+// 카톡 안 브라우저로 초대 링크(?room=)를 열면 폰 기본 브라우저로 넘긴다: 카톡 안 브라우저는 저장 공간이 따로라 방장이 자기 링크를 눌러도 자기 방인 줄 모른다.
+// 넘어갔으면(이 창이 가려지면) true: 이 창은 방에 들어가지 않는다(같은 사람이 두 번 들어가지 않게). 2초 안에 못 넘어가면 여기서 그대로 들어간다
+window.__toBrowser = new Promise(function (done) {
+  if (!/KAKAOTALK/i.test(navigator.userAgent) || !/[?&]room=/.test(location.search)) return done(false);
+  var away = false, go = function () { away = true; };
+  document.addEventListener('visibilitychange', function () { if (document.hidden) go(); });
+  addEventListener('pagehide', go); addEventListener('blur', go);
+  addEventListener('load', function () {   // 다 받은 뒤에 넘긴다: 받는 도중에 주소를 바꾸면 남은 파일 받기가 멈춘다
+    location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+    setTimeout(function () { done(away); }, 2000);
+  });
+});
+</script>
 <script type="module" src="js/main.js"></script>
 <script>
   // 12초가 지나도 준비가 안 되면(연결이 끊겼거나 파일을 못 받으면) 다시 불러올 수 있게 한다

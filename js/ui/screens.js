@@ -124,7 +124,7 @@ export function createScreens(overlay) {
   }
 
   // 온라인 방. v = { host, me, lobby, status, invite, canStart, max, levels } 와 손길(on*)
-  function lobby(v, { onMine, onAi, onDropAi, onLevel, onStart, onReady, onCopy, onShare, onLeave }) {
+  function lobby(v, { onMine, onAi, onDropAi, onLevel, onStart, onReady, onShare, onLeave }) {
     const L = v.lobby;
     const card = (no, label, attrs, cls = '', drop = '') => {
       const p = playerOf(no);
@@ -142,7 +142,7 @@ export function createScreens(overlay) {
     }
     const level = L ? (v.host ? `<div class="levels">${v.levels.map((name, i) => `<button data-level="${i}" aria-pressed="${i === L.level}">${name}</button>`).join('')}</div>` : `<p class="msg">AI 난이도: ${v.levels[L.level]}</p>`) : '';
     const invite = v.invite ? `<div class="invite"><p class="msg">보낸 링크를 이 폰에서 다시 눌러도 이 방으로 돌아와요. 최대 ${v.max}명, 빈자리는 AI가 채워요.</p>
-      <div class="row"><button class="plain" data-act="copy">초대 링크 복사</button>${navigator.share ? '<button class="plain" data-act="share">공유하기</button>' : ''}</div>
+      <div class="row" style="grid-template-columns:1fr"><button class="plain" data-act="invite">공유하기</button></div>
       <input class="invite-link" readonly hidden value="${v.invite}" aria-label="초대 링크"></div>` : '';
     const action = !L ? '' : v.host ? `<button class="go" data-act="start" ${v.canStart ? '' : 'disabled'}>게임 시작</button>`
       : `<button class="${me?.ready ? 'plain' : 'go'}" data-act="ready">${me?.ready ? '준비 취소' : '준비'}</button>`;
@@ -162,13 +162,12 @@ export function createScreens(overlay) {
     on(root, '[data-act="start"]', onStart);
     on(root, '[data-act="ready"]', onReady);
     on(root, '.close', onLeave);
-    on(root, '[data-act="copy"]', async el => {
-      const field = root.querySelector('.invite-link');
-      try { await navigator.clipboard.writeText(v.invite); el.textContent = '복사했어요'; }
+    on(root, '[data-act="invite"]', async el => {
+      if (navigator.share) return onShare();
+      const field = root.querySelector('.invite-link');   // 공유창이 없는 브라우저(PC 등)는 링크를 복사한다
+      try { await navigator.clipboard.writeText(v.invite); el.textContent = '링크를 복사했어요'; }
       catch { field.hidden = false; field.focus(); field.select(); el.textContent = '아래 주소를 복사해 주세요'; }   // 카톡 안 브라우저처럼 복사가 막힌 곳
-      onCopy?.();
     });
-    on(root, '[data-act="share"]', onShare);
   }
 
   return { menu, how, pause, result, picker, notice, lobby, clear: () => { overlay.innerHTML = ''; } };
